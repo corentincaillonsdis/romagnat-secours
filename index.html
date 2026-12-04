@@ -54,10 +54,8 @@
  <label class="text-[11px] font-bold">Date et heure de début<input id="v32-start" type="datetime-local" class="field mt-1" required></label>
  <label class="text-[11px] font-bold">Véhicule<select id="v32-vehicle" class="field mt-1" required><option>A1</option><option selected>A2</option><option>A3</option><option>A4</option><option>A5</option><option>A6</option><option>A7</option></select></label>
  <div class="md:col-span-2"><div class="section-title mb-2">Équipage à l'ouverture du service</div><p class="text-[10px] text-slate-400 mb-2">Ces initiales seront reprises par défaut dans chaque intervention. Les changements pourront être tracés ensuite.</p></div>
- <label class="text-[11px] font-bold">Conducteur à vide<input id="v32-empty" class="field mt-1" placeholder="Initiales" required></label>
- <label class="text-[11px] font-bold">Conducteur en charge<input id="v32-loaded" class="field mt-1" placeholder="Initiales"></label>
- <label class="text-[11px] font-bold">Second équipier<input id="v32-second" class="field mt-1" placeholder="Initiales"></label>
- <label class="text-[11px] font-bold">Cellule arrière<input id="v32-rear" class="field mt-1" placeholder="Initiales"></label>
+ <label class="text-[11px] font-bold">DEA 1 · Initiales de l’ambulancier<input id="v32-dea1" class="field mt-1" placeholder="Initiales" required></label>
+ <label class="text-[11px] font-bold">DEA 2 ou AA · Initiales de l’équipier<input id="v32-dea2" class="field mt-1" placeholder="Initiales" required></label>
  <div class="md:col-span-2 flex justify-end gap-2 mt-2"><button type="button" class="btn btn-light" onclick="closeServiceV32Form()">Annuler</button><button type="submit" class="btn btn-red">Créer le service</button></div></form></div></div>
  <div id="v32-intervention-modal" class="hidden fixed inset-0 z-[96] bg-slate-950/60 p-3 md:p-6 overflow-y-auto"><div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl p-4 md:p-6 my-4"><div class="flex justify-between items-start gap-3"><div><div class="eyebrow">Nouvelle fiche rattachée au service</div><h2 class="text-xl font-black mt-1">Ajouter une intervention</h2></div><button type="button" class="btn btn-light" onclick="closeInterventionV32Form()">Fermer ✕</button></div>
  <form id="v32-intervention-form" class="grid md:grid-cols-2 gap-3 mt-5" onsubmit="createInterventionV32(event)">
@@ -191,9 +189,9 @@ document.getElementById('date').textContent=new Date().toLocaleDateString('fr-FR
 let selectedServiceV32Id=null,selectedInterventionV32Id=null;
 function v32LocalDateValue(d=new Date()){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
 function v32Id(prefix){return prefix+'-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
-function v32CrewLabels(){return [['Conducteur à vide','empty'],['Conducteur en charge','loaded'],['Second équipier','second'],['Cellule arrière','rear']]}
+function v32CrewLabels(){return [['DEA 1 · Ambulancier','empty'],['DEA 2 ou AA · Équipier','second']]}
 function v32CrewMarkup(crew){return v32CrewLabels().map(([label,key])=>'<div class="flex justify-between gap-3 py-1 text-[11px]"><span class="text-slate-500">'+label+'</span><b>'+svcEsc(crew?.[key]||'Non renseigné')+'</b></div>').join('')}
-function v32Steps(type){return type==='SAMU'?['Début intervention','Départ base','Arrivée sur les lieux','Départ des lieux','Départ vers le CH','Arrivée au CH','Fin intervention','Retour base']:['Début du service','Départ à vide','Arrivée lieu de prise en charge','Prise en charge patient','Départ en charge','Arrivée lieu de dépose / CH','Fin prise en charge / dépose','Fin du service']}
+function v32Steps(type){return type==='SAMU'?['Départ base','Arrivée sur les lieux','Départ vers le CH','Arrivée au CH','Fin intervention','Retour base']:['Départ à vide','Arrivée lieu de prise en charge','Départ en charge','Arrivée lieu de dépose / CH','Fin de service']}
 function renderServicesV32(){
  const activeRows=serviceGroups.filter(s=>s.status!=='Clôturé');
  const closedRows=serviceGroups.filter(s=>s.status==='Clôturé');
@@ -213,7 +211,7 @@ function openServiceV32Form(){document.getElementById('v32-service-form').reset(
 function closeServiceV32Form(){document.getElementById('v32-service-modal').classList.add('hidden')}
 function createServiceV32(e){
  e.preventDefault();const start=new Date(document.getElementById('v32-start').value);if(isNaN(start.getTime())){showToast('Date et heure de début invalides.');return}
- const crew={empty:document.getElementById('v32-empty').value.trim(),loaded:document.getElementById('v32-loaded').value.trim(),second:document.getElementById('v32-second').value.trim(),rear:document.getElementById('v32-rear').value.trim()};
+ const crew={empty:document.getElementById('v32-dea1').value.trim(),loaded:'',second:document.getElementById('v32-dea2').value.trim(),rear:''};
  const s={schemaVersion:2,id:v32Id('SRV'),kind:document.getElementById('v32-kind').value,startedAt:start.toISOString(),endedAt:null,vehicle:document.getElementById('v32-vehicle').value,crew,crewHistory:[],status:'En cours',createdAt:svcNow(),createdBy:svcUser(),closedAt:null,closedBy:null,audit:[{at:svcNow(),by:svcUser(),action:'Ouverture du service'}],interventions:[]};
  serviceGroups.unshift(s);if(!saveServiceGroups()){serviceGroups.shift();return}closeServiceV32Form();renderServicesV32();openServiceV32Detail(s.id);showToast('Service créé. Vous pouvez ajouter la première intervention.');
 }
