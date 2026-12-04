@@ -123,27 +123,23 @@ function renderAll(){const r=roles[role];['side-user','top-user'].forEach(id=>do
 let toastTimer;function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2600)}
 
 
-// Module Service — version de test locale (stockage navigateur)
+// Module Service — remise à zéro générale de l'historique de test.
 const SERVICE_KEY='ambupilot_v31_services_test';
-let serviceRecords=[];let selectedServiceId=null;
-try{serviceRecords=JSON.parse(localStorage.getItem(SERVICE_KEY)||'[]')}catch(e){serviceRecords=[]}
-// AmbuPilot V3.2 — nouveau modèle Service > Interventions.
-// La clé V3.1 reste intacte : elle sert de source de migration et de sauvegarde.
 const SERVICE_V32_KEY='ambupilot_v32_services';
-let serviceGroups=[];
-function buildV32ServiceFromLegacy(old){
- const crew={empty:old.crew?.empty||'',loaded:old.crew?.loaded||'',second:old.crew?.second||'',rear:old.crew?.rear||''};
- const intervention={...old,id:old.id||svcId(),legacyId:old.id||null,crew:{...crew},crewHistory:[...(old.crewHistory||[])],events:[...(old.events||[])],observations:[...(old.observations||[])],audit:[...(old.audit||[])],status:old.status||'En cours'};
- return {schemaVersion:2,id:'DAY-'+(old.id||svcId()),legacyId:old.id||null,startedAt:old.createdAt||svcNow(),endedAt:old.closedAt||null,vehicle:old.vehicle||'',crew,crewHistory:[...(old.crewHistory||[])],status:old.status||'En cours',createdAt:old.createdAt||svcNow(),createdBy:old.createdBy||'Migration V3.1',closedAt:old.closedAt||null,closedBy:old.closedBy||null,audit:[...(old.audit||[])],interventions:[intervention],migratedFrom:'ambupilot_v31_services_test'};
-}
+const SERVICE_RESET_KEY='ambupilot_v32_history_reset_20261204';
 try{
- const savedV32=localStorage.getItem(SERVICE_V32_KEY);
- if(savedV32!==null){serviceGroups=JSON.parse(savedV32)||[]}
- else{
-  serviceGroups=serviceRecords.map(buildV32ServiceFromLegacy);
-  localStorage.setItem(SERVICE_V32_KEY,JSON.stringify(serviceGroups));
+ if(localStorage.getItem(SERVICE_RESET_KEY)!=='done'){
+  localStorage.removeItem(SERVICE_KEY);
+  localStorage.removeItem(SERVICE_V32_KEY);
+  localStorage.setItem(SERVICE_RESET_KEY,'done');
  }
-}catch(e){serviceGroups=[];console.warn('Migration V3.2 non disponible dans ce navigateur :',e)}
+}catch(e){console.warn('Remise à zéro de l’historique impossible dans ce navigateur :',e)}
+let serviceRecords=[];let selectedServiceId=null;
+let serviceGroups=[];
+try{
+ serviceRecords=JSON.parse(localStorage.getItem(SERVICE_KEY)||'[]');
+ serviceGroups=JSON.parse(localStorage.getItem(SERVICE_V32_KEY)||'[]');
+}catch(e){serviceRecords=[];serviceGroups=[];console.warn('Lecture des services impossible :',e)}
 function saveServiceGroups(){try{localStorage.setItem(SERVICE_V32_KEY,JSON.stringify(serviceGroups));return true}catch(e){showToast('Enregistrement V3.2 impossible : espace navigateur indisponible.');return false}}
 function findServiceGroup(id){return serviceGroups.find(x=>x.id===id)}
 function findIntervention(serviceId,interventionId){const s=findServiceGroup(serviceId);return s?.interventions?.find(x=>x.id===interventionId)||null}
